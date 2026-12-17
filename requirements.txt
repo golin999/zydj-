@@ -1,0 +1,5 @@
+flask>=2.3
+numpy>=1.23
+soundfile>=0.12
+pydub>=0.25
+requests>=2.28

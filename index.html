@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>DJ 改编工作台 · 网页版</title>
+<style>
+  :root{
+    --bg:#0b0b12;--card:#151521;--card2:#1c1c2b;--line:#26263a;
+    --txt:#e8e8f2;--sub:#9a9ab5;--accent:#7c5cff;--accent2:#00e5ff;
+    --hot:#ff3d71;--ok:#00e676;--warn:#ffab00;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    padding-bottom:80px}
+  .wrap{max-width:560px;margin:0 auto;padding:14px}
+  header{padding:16px 14px 6px;text-align:center}
+  header h1{margin:0;font-size:21px;letter-spacing:1px;
+    background:linear-gradient(90deg,var(--accent2),var(--accent));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{margin:4px 0 0;font-size:11px;color:var(--sub)}
+  .badge{display:inline-block;font-size:10px;background:rgba(0,229,255,.12);
+    color:var(--accent2);padding:2px 8px;border-radius:20px;margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{margin:0 0 10px;font-size:14px;display:flex;align-items:center;gap:6px}
+  .card h2 .tag{font-size:10px;color:var(--sub);font-weight:400;margin-left:auto}
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:20px 10px;text-align:center;
+    color:var(--sub);font-size:13px;background:var(--card2);cursor:pointer}
+  .drop b{color:var(--accent2)} .drop input{display:none}
+  .drop.drag{border-color:var(--accent);background:rgba(124,92,255,.1)}
+  .filelist{margin-top:10px;font-size:12px;color:var(--sub)}
+  .filelist .it{padding:8px;background:var(--card2);border-radius:8px;margin-bottom:6px;
+    display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .filelist .meta{font-size:10px;color:var(--accent2)}
+  .del{color:var(--hot);font-size:11px;flex-shrink:0;cursor:pointer}
+  .btn{border:none;border-radius:10px;padding:11px 14px;font-size:13px;font-weight:600;
+    background:linear-gradient(90deg,var(--accent),#5c8cff);color:#fff;width:100%;cursor:pointer}
+  .btn:active{transform:scale(.97)}
+  .btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--txt)}
+  .btn.sm{padding:7px 10px;font-size:11px;width:auto}
+  .seg{display:flex;flex-wrap:wrap;gap:6px}
+  .seg .s{flex:1 1 auto;min-width:72px;text-align:center;padding:8px 6px;font-size:11px;
+    background:var(--card2);border:1px solid var(--line);border-radius:9px;cursor:pointer;color:var(--sub)}
+  .seg .s.on{background:linear-gradient(90deg,var(--accent),#5c8cff);color:#fff;border-color:transparent}
+  .seg.eng .s{font-size:11px}
+  .seg.eng .s small{display:block;font-size:9px;opacity:.7;margin-top:2px}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row>div{flex:1}
+  label{font-size:11px;color:var(--sub);display:block;margin:10px 0 5px}
+  .val{color:var(--accent2);font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  select,input[type=text]{width:100%;background:var(--card2);border:1px solid var(--line);
+    color:var(--txt);border-radius:8px;padding:8px;font-size:12px}
+  .tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:#10101a;
+    border-top:1px solid var(--line);padding:8px 0 max(8px,env(safe-area-inset-bottom))}
+  .tabs div{flex:1;text-align:center;font-size:11px;color:var(--sub);cursor:pointer}
+  .tabs div.on{color:var(--accent2)}
+  .tabs div span{display:block;font-size:17px}
+  .view{display:none} .view.on{display:block}
+  .task{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;margin-bottom:9px}
+  .task .h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px}
+  .task .n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:60%}
+  .st{font-size:9px;padding:2px 7px;border-radius:10px;flex-shrink:0}
+  .st.queued{background:rgba(154,154,181,.15);color:var(--sub)}
+  .st.running{background:rgba(0,229,255,.15);color:var(--accent2)}
+  .st.done{background:rgba(0,230,118,.15);color:var(--ok)}
+  .st.error{background:rgba(255,61,113,.15);color:var(--hot)}
+  .bar{height:5px;background:#0e0e16;border-radius:4px;overflow:hidden;margin:8px 0 4px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0}
+  .muted{color:var(--sub)} .mono{font-family:ui-monospace,Menlo,monospace}
+  .log{font-size:9.5px;color:var(--sub);max-height:74px;overflow:auto;line-height:1.5;
+    background:#0e0e16;border-radius:7px;padding:6px;margin-top:6px}
+  .disc{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:11px;margin-bottom:9px;
+    display:flex;gap:11px;align-items:center}
+  .vin{width:46px;height:46px;border-radius:50%;flex-shrink:0;
+    background:repeating-radial-gradient(circle,#222 0 2px,#141420 2px 4px);
+    display:flex;align-items:center;justify-content:center;font-size:17px;
+    border:2px solid #333;animation:sp 3.2s linear infinite;animation-play-state:paused}
+  .vin.spin{animation-play-state:running}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .disc .info{flex:1;min-width:0}
+  .disc .info .t{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .disc .info .m{font-size:10px;color:var(--sub);margin-top:3px}
+  .disc .acts{display:flex;flex-direction:column;gap:5px;flex-shrink:0}
+  .dl{font-size:10px;text-align:center;padding:5px 8px;border-radius:6px;
+    background:rgba(0,229,255,.12);color:var(--accent2);text-decoration:none}
+  audio{width:100%;height:34px;margin-top:8px;display:none}
+  .empty{text-align:center;color:var(--sub);font-size:12px;padding:26px 0}
+  .hint{font-size:10px;color:var(--warn);background:rgba(255,171,0,.08);
+    border:1px solid rgba(255,171,0,.2);border-radius:8px;padding:8px;margin-top:8px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>DJ 改编工作台</h1>
+  <p>普通歌曲 → DJ 舞曲 · 批量队列 · 多引擎</p>
+  <div class="badge" id="engBadge">引擎检测中…</div>
+</header>
+
+<!-- 制作台 -->
+<div class="view on" id="v1">
+  <div class="card">
+    <h2>🎵 上传歌曲 <span class="tag">可多选</span></h2>
+    <div class="drop" id="drop">
+      <b>点击选择</b> 或拖拽音频到这里<br>MP3 / WAV / FLAC / M4A
+      <input type="file" id="fi" multiple accept="audio/*">
+    </div>
+    <div class="filelist" id="fl"></div>
+  </div>
+
+  <div class="card">
+    <h2>⚙️ 改编引擎</h2>
+    <div class="seg eng" id="engSeg"></div>
+    <div class="muted" id="engDesc" style="font-size:.76em;margin-top:6px"></div>
+    <div id="engHint"></div>
+  </div>
+
+  <div class="card">
+    <h2>🎛️ 曲风预设 <span class="tag" id="presetTag">Techno Bounce</span></h2>
+    <div class="seg" id="presetSeg"></div>
+  </div>
+
+  <div class="card">
+    <h2>🎚️ 参数</h2>
+    <label>目标 BPM：<span class="val" id="vBpm">128</span></label>
+    <input type="range" id="bpm" min="90" max="180" value="128">
+    <label>风格强度：<span class="val" id="vStyle">80%</span></label>
+    <input type="range" id="style" min="0" max="100" value="80">
+    <label>怪异度：<span class="val" id="vWeird">30%</span></label>
+    <input type="range" id="weird" min="0" max="100" value="30">
+    <label>人声音量：<span class="val" id="vVocal">100%</span></label>
+    <input type="range" id="vocal" min="0" max="150" value="100">
+    <div class="row">
+      <div><label>人声</label>
+        <select id="vsex"><option>原声</option><option>男声</option><option>女声</option></select></div>
+      <div><label>Drop 次数</label>
+        <select id="drop"><option>1次</option><option selected>2次</option><option>3次</option></select></div>
+    </div>
+    <div style="margin-top:12px"><button class="btn" id="go">▶ 开始改编</button></div>
+  </div>
+</div>
+
+<!-- 队列 -->
+<div class="view" id="v2">
+  <div class="card">
+    <h2>📋 制作队列 <span class="tag"><a class="del" id="clear">清理已完成</a></span></h2>
+    <div id="qlist"><div class="empty">还没有任务</div></div>
+  </div>
+</div>
+
+<!-- 唱片柜 -->
+<div class="view" id="v3">
+  <div class="card">
+    <h2>💿 唱片柜 <span class="tag">成品</span></h2>
+    <div id="dlist"><div class="empty">暂无成品，去制作台做一首</div></div>
+  </div>
+  <audio id="au" controls></audio>
+</div>
+</div>
+
+<div class="tabs">
+  <div class="on" data-v="v1"><span>🎛️</span>制作台</div>
+  <div data-v="v2"><span>📋</span>队列</div>
+  <div data-v="v3"><span>💿</span>唱片柜</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const PRE = {
+  techno_bounce:['Techno Bounce',128], big_room:['Big Room',128],
+  melodic_hard:['Melodic Hardstyle',150], phonk:['Phonk',130],
+  vietnam_drum:['越南鼓',132], 'tu hai':['土嗨神曲',125],
+  deep_house:['Deep House',122], latin_house:['Latin House',124],
+  edm_prog:['EDM Prog',126], dnb:['Drum & Bass',174],
+  dubstep:['Dubstep',140], future_bass:['Future Bass',145]
+};
+let files=[], preset='techno_bounce', engine='local', ENGINES=[];
+
+/* 视图切换 */
+document.querySelectorAll('.tabs div').forEach(d=>d.onclick=()=>{
+  document.querySelectorAll('.tabs div').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(x=>x.classList.remove('on'));
+  d.classList.add('on'); $('#'+d.dataset.v).classList.add('on');
+});
+
+/* 引擎 */
+function renderEngines(){
+  const seg=$('#engSeg'); seg.innerHTML='';
+  ENGINES.forEach(e=>{
+    const s=document.createElement('div');
+    s.className='s'+(e.id===engine?' on':'');
+    s.innerHTML=`${e.name}<small>${e.ready?'● 可用':'○ 未配置'}</small>`;
+    s.onclick=()=>{ engine=e.id; renderEngines(); };
+    seg.appendChild(s);
+  });
+  const cur=ENGINES.find(e=>e.id===engine)||ENGINES[0];
+  $('#engDesc').textContent = cur?cur.desc:'';
+  $('#engBadge').textContent = cur?`引擎：${cur.name}`:'—';
+  $('#engHint').innerHTML = (cur && !cur.ready)
+    ? `<div class="hint">该引擎未配置密钥，提交后会自动回退「本地 DSP」。\
+       在服务器设置 <b>${engine.toUpperCase()}_API_KEY</b> 即可启用真·AI 改编。</div>` : '';
+}
+fetch('/api/engines').then(r=>r.json()).then(d=>{
+  ENGINES=d.engines||[]; engine=d.default||'local'; renderEngines();
+}).catch(()=>{ $('#engBadge').textContent='引擎：本地 DSP'; });
+
+/* 上传 */
+const fi=$('#fi'), drop=$('#drop');
+drop.onclick=()=>fi.click();
+fi.onchange=()=>addFiles([...fi.files]);
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('drag')};
+drop.ondragleave=()=>drop.classList.remove('drag');
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('drag');addFiles([...e.dataTransfer.files])};
+function addFiles(fl){
+  const fd=new FormData(); fl.forEach(f=>fd.append('files',f));
+  fetch('/api/upload',{method:'POST',body:fd}).then(r=>r.json()).then(d=>{
+    files.push(...(d.files||[])); renderFiles();
+  }).catch(()=>alert('上传失败，检查后端是否已启动'));
+}
+function renderFiles(){
+  $('#fl').innerHTML=files.map((f,i)=>
+    `<div class="it"><span>${f.name}<br><span class="meta">${(f.size/1048576).toFixed(1)}MB</span></span>
+     <span class="del" onclick="files.splice(${i},1);renderFiles()">删除</span></div>`).join('');
+}
+
+/* 预设 + 参数 */
+$('#presetSeg').innerHTML=Object.entries(PRE).map(([k,v])=>
+  `<div class="s${k===preset?' on':''}" data-p="${k}">${v[0]}</div>`).join('');
+document.querySelectorAll('#presetSeg .s').forEach(s=>s.onclick=()=>{
+  preset=s.dataset.p;
+  document.querySelectorAll('#presetSeg .s').forEach(x=>x.classList.toggle('on',x.dataset.p===preset));
+  $('#presetTag').textContent=PRE[preset][0]; $('#bpm').value=PRE[preset][1]; sync();
+});
+['bpm','style','weird','vocal'].forEach(id=>{
+  $('#'+id).oninput=sync;
+});
+function sync(){
+  $('#vBpm').textContent=$('#bpm').value;
+  $('#vStyle').textContent=$('#style').value+'%';
+  $('#vWeird').textContent=$('#weird').value+'%';
+  $('#vVocal').textContent=$('#vocal').value+'%';
+}
+sync();
+
+/* 提交 */
+$('#go').onclick=()=>{
+  if(!files.length){alert('先上传歌曲');return;}
+  const cfg={preset,engine,
+    bpm:+$('#bpm').value, style:+$('#style').value/100,
+    weird:+$('#weird').value/100, vocal:+$('#vocal').value/100,
+    vocalSex:$('#vsex').value, drop:$('#drop').value, fallback:true};
+  fetch('/api/tasks',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({files:files.map(f=>({id:f.id,name:f.name,filename:f.filename})),cfg})})
+    .then(r=>r.json()).then(()=>{files=[];renderFiles();
+      document.querySelector('[data-v=v2]').click();})
+    .catch(()=>alert('提交失败'));
+};
+
+/* 队列 */
+function renderTasks(list){
+  const q=$('#qlist');
+  if(!list.length){q.innerHTML='<div class="empty">还没有任务</div>';return;}
+  q.innerHTML=list.map(t=>`
+    <div class="task">
+      <div class="h"><span class="n">${t.name}</span>
+        <span class="st ${t.status}">${{queued:'等待',running:'制作中',done:'完成',error:'失败',canceled:'已取消'}[t.status]}</span></div>
+      <div class="bar"><i style="width:${t.progress||0}%"></i></div>
+      <div class="muted mono" style="font-size:10px">${t.progress||0}% · ${t.engine_used||engine}${t.dur?' · '+t.dur+'s':''}</div>
+      ${t.error?`<div class="hint">${t.error}</div>`:''}
+      <details><summary class="muted" style="font-size:10px;cursor:pointer">日志</summary>
+        <div class="log">${(t.log||[]).map(l=>`[${l.t}s] ${l.msg}`).join('<br>')}</div></details>
+    </div>`).join('');
+}
+$('#clear').onclick=()=>fetch('/api/tasks/clear_done',{method:'POST'}).then(()=>load());
+
+/* 唱片柜 */
+let au=$('#au'), curName=null;
+function renderDisc(list){
+  const d=$('#dlist');
+  const done=(list||[]).filter(t=>t.status==='done');
+  if(!done.length){d.innerHTML='<div class="empty">暂无成品，去制作台做一首</div>';return;}
+  d.innerHTML=done.map(t=>`
+    <div class="disc">
+      <div class="vin" id="v_${t.id}">💿</div>
+      <div class="info"><div class="t">${t.name}</div>
+        <div class="m">${t.cfg?.preset||''} · ${t.cfg?.bpm||'-'}BPM · ${t.engine_used||''}</div></div>
+      <div class="acts">
+        <button class="btn sm ghost" onclick="play('${t.id}','${t.out}')" id="b_${t.id}">▶ 试听</button>
+        <a class="dl" href="/api/download/${t.id}" download>⬇ WAV</a>
+      </div>
+    </div>`).join('');
+}
+window.play=function(id,out){
+  if(curName===out && !au.paused){au.pause();$('#b_'+id).textContent='▶ 试听';$('#v_'+id).classList.remove('spin');curName=null;return;}
+  au.src='/api/download/'+id; au.style.display='block'; au.play();
+  document.querySelectorAll('.vin').forEach(v=>v.classList.remove('spin'));
+  document.querySelectorAll('.disc .acts button').forEach(b=>b.textContent='▶ 试听');
+  $('#b_'+id).textContent='⏸ 暂停'; $('#v_'+id).classList.add('spin'); curName=out;
+};
+au.onended=()=>{document.querySelectorAll('.vin').forEach(v=>v.classList.remove('spin'));
+  document.querySelectorAll('.disc .acts button').forEach(b=>b.textContent='▶ 试听');curName=null;};
+
+/* 轮询 */
+function load(){
+  fetch('/api/tasks').then(r=>r.json()).then(d=>{
+    renderTasks(d.tasks||[]); renderDisc(d.tasks||[]);
+  }).catch(()=>{});
+}
+setInterval(load,1500); load();
+</script>
+</body>
+</html>
